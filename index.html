@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第三屆全國大專院校專利大戰桌遊競賽 - 智慧計分看板</title>
+    <!-- 引入 Tailwind CSS 與 Noto Sans 繁中字型 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            overflow-x: hidden; /* 預防出現橫向拉霸 */
+        }
+        /* 自訂美化淺色滾動條 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-850 min-h-screen pb-16">
+
+    <!-- 頂部海報風精美 Banner (淺色大器排版) -->
+    <header class="bg-white border-b border-slate-200 px-6 py-8 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div>
+                <span class="inline-flex items-center gap-1 bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                    👑 Patent War 2026 (含深耕課程)
+                </span>
+                <h1 class="text-3xl font-black text-slate-900 mt-2 tracking-wide">
+                    第三屆全國大專院校專利大戰桌遊競賽
+                </h1>
+                <p class="text-indigo-600 font-extrabold text-sm md:text-base mt-1.5 tracking-wider">
+                    三區競賽，各自封王！不設總決賽，場場都是冠軍戰！
+                </p>
+            </div>
+            
+            <!-- 賽區資訊與獎金 -->
+            <div class="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs md:text-sm shadow-sm">
+                <div class="text-center px-2">
+                    <span class="block text-slate-500 font-medium">🥇 冠軍獎金</span>
+                    <span class="text-amber-400 font-black text-base">NT$ 15,000</span>
+                </div>
+                <div class="border-l border-slate-300 h-8"></div>
+                <div class="text-center px-2">
+                    <span class="block text-slate-500 font-medium">🥈 亞軍獎金</span>
+                    <span class="text-slate-600 font-black text-base">NT$ 10,000</span>
+                </div>
+                <div class="border-l border-slate-300 h-8"></div>
+                <div class="text-center px-2">
+                    <span class="block text-slate-500 font-medium">🥉 季軍獎金</span>
+                    <span class="text-orange-700 font-black text-base">NT$ 5,000</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 mt-8">
+
+        <!-- 分頁控制導覽與控制按鈕 -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 mb-6 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 shadow-sm">
+            <!-- 導覽頁籤 -->
+            <div class="flex flex-wrap gap-2">
+                <button onclick="switchTab('players')" id="tab-players" class="px-6 py-3 text-base md:text-lg font-black rounded-xl transition-all">👥 選手名單</button>
+                <button onclick="switchTab('r1')" id="tab-r1" class="px-6 py-3 text-base md:text-lg font-black rounded-xl transition-all">❶ 第一輪 (R1)</button>
+                <button onclick="switchTab('r2')" id="tab-r2" class="px-6 py-3 text-base md:text-lg font-black rounded-xl transition-all">❷ 第二輪 (R2)</button>
+                <button onclick="switchTab('r3')" id="tab-r3" class="px-6 py-3 text-base md:text-lg font-black rounded-xl transition-all">❸ 第三輪 (R3)</button>
+                <button onclick="switchTab('leaderboard')" id="tab-leaderboard" class="px-6 py-3 text-base md:text-lg font-black rounded-xl transition-all">🏆 即時排行榜</button>
+            </div>
+            
+            <!-- 賽區選擇 -->
+            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button onclick="switchDistrict('北區')" id="dist-北區" class="px-5 py-2.5 text-sm md:text-base font-black rounded-lg transition-all flex items-center gap-1.5">
+                    🏢 北部場 (北科大)
+                </button>
+                <button onclick="switchDistrict('中區')" id="dist-中區" class="px-5 py-2.5 text-sm md:text-base font-black rounded-lg transition-all flex items-center gap-1.5">
+                    🏫 中部場 (中興大)
+                </button>
+                <button onclick="switchDistrict('南區')" id="dist-南區" class="px-5 py-2.5 text-sm md:text-base font-black rounded-lg transition-all flex items-center gap-1.5">
+                    🕌 南部場 (成功大)
+                </button>
+            </div>
+        </div>
+
+        <!-- 系統設定與資料備份列 -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-sm text-sm">
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="font-extrabold text-slate-800 text-sm">💾 後台備份控制：</span>
+                <button onclick="downloadBackup()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs px-3.5 py-2.5 rounded-lg transition-all">
+                    ⬇️ 下載完整備份
+                </button>
+                <label class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs px-3.5 py-2.5 rounded-lg cursor-pointer transition-all">
+                    ⬆️ 讀取完整備份
+                    <input type="file" id="backupFile" accept=".json" class="hidden" onchange="loadBackup(event)">
+                </label>
+                <button onclick="clearAllData()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs px-3.5 py-2.5 rounded-lg transition-all">
+                    ❌ 重置本區計分
+                </button>
+            </div>
+            
+            <!-- 智慧設定人數與 CSV 智慧匯入區 -->
+            <div id="importControls" class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+                    <span class="text-xs text-slate-500 font-bold">預估報名人數：</span>
+                    <input type="number" id="manualSizeInput" value="64" class="bg-white border border-slate-300 rounded px-2.5 py-1 text-xs w-16 text-center font-bold text-slate-800 focus:outline-none">
+                    <button onclick="adjustCapacityManually()" class="bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-black px-3 py-1.5 rounded">調整</button>
+                </div>
+                <button onclick="downloadCSVTemplate()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs px-3.5 py-2.5 rounded-lg transition-all">
+                    📥 下載 CSV 範本
+                </button>
+                <label id="csvLabel" class="text-white font-bold text-xs px-3.5 py-2.5 rounded-lg cursor-pointer transition-all">
+                    📤 匯入名單 CSV
+                    <input type="file" id="csvFile" accept=".csv" class="hidden" onchange="importNamesCSV(event)">
+                </label>
+            </div>
+        </div>
+
+        <!-- 分頁 A：選手名單 -->
+        <div id="content-players" class="hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                <h2 class="text-xl font-black text-slate-900 mb-5 pb-3 border-b border-slate-200 flex items-center gap-1.5">
+                    👥 選手名冊登錄與修改
+                </h2>
+                <!-- 選手輸入框網格 -->
+                <div id="playerGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5">
+                    <!-- 由 JS 動態繪製 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 分頁 B/C/D：第一/二/三輪賽事登錄 -->
+        <div id="content-rounds" class="hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-200">
+                    <h2 id="roundTitle" class="text-lg font-black text-slate-900">🎯 桌次登錄</h2>
+                    <span id="tableCountBadge" class="text-xs font-bold px-3 py-1 rounded-full">配置中...</span>
+                </div>
+                
+                <!-- 桌次卡片網格 (間距為 gap-4 讓出最大寬度) -->
+                <div id="tablesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <!-- 由 JS 動態繪製 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 分頁 E：即時排行榜 -->
+        <div id="content-leaderboard" class="hidden">
+            <!-- 頂部榮譽頒獎台 -->
+            <div id="podiumArea" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 max-w-4xl mx-auto">
+                <!-- 動態繪製前三名 -->
+            </div>
+
+            <!-- 完整排行榜表格 -->
+            <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                <div class="p-5 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                    <h2 class="font-black text-slate-900 text-xl tracking-wide">
+                        🏆 <span id="lbDistrictTitle">北區</span> 現場即時排行總榜
+                    </h2>
+                    <span class="text-xs text-slate-500 font-bold">每局結束即刻存檔 ‧ 即時更新排序</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left min-w-[800px]">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-sm font-black border-b border-slate-200">
+                                <th class="py-4.5 px-6 text-center w-24">名次</th>
+                                <th class="py-4.5 px-6 text-center w-20">ID</th>
+                                <th class="py-4.5 px-6">選手姓名</th>
+                                <th class="py-4.5 px-4 text-center">第一輪分數</th>
+                                <th class="py-4.5 px-4 text-center">第二輪分數</th>
+                                <th class="py-4.5 px-4 text-center">第三輪分數</th>
+                                <th class="py-4.5 px-6 text-center w-36 bg-slate-200/50 text-slate-900 font-black">總分數</th>
+                                <th class="py-4.5 px-6 text-center w-56">獎項與封王狀態</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody" class="divide-y divide-slate-200 text-sm">
+                            <!-- 動態排行名單 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 頁尾協辦單位區 -->
+    <footer class="mt-16 text-center text-slate-600 text-sm md:text-base font-bold pb-12">
+        <p>© 2026 中華民國專利師公會 ‧ 國立臺北科技大學 ‧ 國立中興大學 ‧ 國立成功大學 共同協辦</p>
+    </footer>
+
+    <!-- JavaScript 處理邏輯 -->
+    <script>
+        // 預設資料 (45 名選手數據)
+        const initialDemoData = [
+            { name: "陳柏昌", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "陳倢儀", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "楊翔誠", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "蘇哲緯", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "黃越威", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "張哲瑜", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "吳禮仲", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "陳紫晏", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "呂美慧", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "蔡曜蓬", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "楊尚達", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "朱萬鈞", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "楊嘉昱", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "周俊斌", r1_gp: "0", r1_sc: 0, r2_gp: "0", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "蔡昇曄", r1_gp: "9-1", r1_sc: 190.6, r2_gp: "8-3", r2_sc: 318.8, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "林侑佳", r1_gp: "7-2", r1_sc: 185.8, r2_gp: "1-2", r2_sc: 184, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "林子庭", r1_gp: "2-4", r1_sc: 169.7, r2_gp: "7-1", r2_sc: 199.6, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "鄧昕庭", r1_gp: "10-4", r1_sc: 190.4, r2_gp: "2-2", r2_sc: 172, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "王郁雯", r1_gp: "5-1", r1_sc: 174, r2_gp: "5-4", r2_sc: 181.7, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "陳芊蕙", r1_gp: "4-3", r1_sc: 173.6, r2_gp: "7-4", r2_sc: 179.2, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "白承儒", r1_gp: "9-3", r1_sc: 149.4, r2_gp: "4-2", r2_sc: 190.3, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "林子君", r1_gp: "5-2", r1_sc: 108.4, r2_gp: "10-2", r2_sc: 231, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "林軒志", r1_gp: "1-2", r1_sc: 177.6, r2_gp: "10-1", r2_sc: 156.5, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "黃冠豪", r1_gp: "9-4", r1_sc: 159.6, r2_gp: "4-1", r2_sc: 162.5, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "許加豐", r1_gp: "5-3", r1_sc: 199.2, r2_gp: "2-1", r2_sc: 109.6, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "巫英宏", r1_gp: "2-1", r1_sc: 150.9, r2_gp: "5-3", r2_sc: 156.9, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "張祐維", r1_gp: "4-1", r1_sc: 141.6, r2_gp: "2-3", r2_sc: 159.4, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "陸思妍", r1_gp: "8-4", r1_sc: 159.2, r2_gp: "1-1", r2_sc: 120, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "陳辰", r1_gp: "4-4", r1_sc: 105, r2_gp: "4-3", r2_sc: 169.5, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "陳彥程", r1_gp: "7-3", r1_sc: 161.4, r2_gp: "4-4", r2_sc: 101.3, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "吳鎧帆", r1_gp: "10-3", r1_sc: 152.4, r2_gp: "5-1", r2_sc: 105.5, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "王俊迪", r1_gp: "2-2", r1_sc: 78.2, r2_gp: "9-1", r2_sc: 167.8, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "吳憶茹", r1_gp: "8-1", r1_sc: 104.8, r2_gp: "8-2", r2_sc: 131.8, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "尤楚翔", r1_gp: "9-2", r1_sc: 169.8, r2_gp: "7-2", r2_sc: 66, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "蔡宏杰", r1_gp: "8-3", r1_sc: 151.6, r2_gp: "9-3", r2_sc: 69, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "祝華劭", r1_gp: "1-1", r1_sc: 68.2, r2_gp: "5-2", r2_sc: 149.1, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "蔡衡毅", r1_gp: "1-3", r1_sc: 115.2, r2_gp: "9-4", r2_sc: 101.3, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "徐翌紘", r1_gp: "8-2", r1_sc: 92.2, r2_gp: "10-3", r2_sc: 110, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "吳雯芹", r1_gp: "5-4", r1_sc: 14.4, r2_gp: "9-2", r2_sc: 180, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "吳如軒", r1_gp: "4-2", r1_sc: 115.8, r2_gp: "1-3", r2_sc: 77.8, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "陳宥丞", r1_gp: "7-4", r1_sc: 78.5, r2_gp: "1-4", r2_sc: 112.8, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "陳彥勳", r1_gp: "1-4", r1_sc: 87.4, r2_gp: "7-3", r2_sc: 95.2, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "簡瀅潔", r1_gp: "7-1", r1_sc: 62.4, r2_gp: "2-4", r2_sc: 79.4, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "黃中佑", r1_gp: "10-1", r1_sc: 140, r2_gp: "8-4", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" },
+            { name: "遊芯瑜", r1_gp: "2-3", r1_sc: 136.1, r2_gp: "8-1", r2_sc: 0, r3_gp: "", r3_sc: 0, district: "北區" }
+        ];
+
+        let tournamentState = {
+            currentDistrict: "北區",
+            "北區": { players: Array(45).fill(""), r1: createRoundData(12), r2: createRoundData(12), r3: createRoundData(12) },
+            "中區": { players: Array(45).fill(""), r1: createRoundData(12), r2: createRoundData(12), r3: createRoundData(12) },
+            "南區": { players: Array(45).fill(""), r1: createRoundData(12), r2: createRoundData(12), r3: createRoundData(12) }
+        };
+
+        let currentTab = "players";
+
+        // 三區配色對照表 (對應海報，按鈕加大)
+        const themes = {
+            "北區": { bg: "bg-blue-50", border: "border-blue-300", accent: "text-blue-900", activeBtn: "bg-blue-600 text-white shadow-lg shadow-blue-500/10", borderCard: "border-t-4 border-t-blue-600", lightAccent: "bg-blue-50/50" },
+            "中區": { bg: "bg-emerald-50", border: "border-emerald-300", accent: "text-emerald-900", activeBtn: "bg-emerald-600 text-white shadow-lg shadow-emerald-500/10", borderCard: "border-t-4 border-t-emerald-600", lightAccent: "bg-emerald-50/50" },
+            "南區": { bg: "bg-rose-50", border: "border-rose-300", accent: "text-rose-900", activeBtn: "bg-rose-600 text-white shadow-lg shadow-rose-500/10", borderCard: "border-t-4 border-t-rose-600", lightAccent: "bg-rose-50/50" }
+        };
+
+        function createRoundData(tablesCount) {
+            return Array(tablesCount).fill(null).map(() => [
+                { id: "", score: "" }, { id: "", score: "" }, { id: "", score: "" }, { id: "", score: "" }
+            ]);
+        }
+
+        window.onload = function() {
+            const saved = localStorage.getItem('patent_war_seat_scoreboard_light_v3');
+            if (saved) {
+                tournamentState = JSON.parse(saved);
+            } else {
+                initialDemoData.forEach((p, index) => {
+                    tournamentState["北區"].players[index] = p.name;
+                });
+                saveState();
+            }
+            switchDistrict(tournamentState.currentDistrict || "北區");
+            switchTab('players');
+        };
+
+        function saveState() {
+            localStorage.setItem('patent_war_seat_scoreboard_light_v3', JSON.stringify(tournamentState));
+        }
+
+        function adjustRoundTablesToSize(dist) {
+            const totalPlayers = tournamentState[dist].players.length;
+            const requiredTables = Math.ceil(totalPlayers / 4) || 1;
+
+            ['r1', 'r2', 'r3'].forEach(roundKey => {
+                let currentTables = tournamentState[dist][roundKey];
+                if (currentTables.length < requiredTables) {
+                    while (currentTables.length < requiredTables) {
+                        currentTables.push([
+                            { id: "", score: "" }, { id: "", score: "" }, { id: "", score: "" }, { id: "", score: "" }
+                        ]);
+                    }
+                } else if (currentTables.length > requiredTables) {
+                    tournamentState[dist][roundKey] = currentTables.slice(0, requiredTables);
+                }
+            });
+        }
+
+        function adjustCapacityManually() {
+            const inputVal = parseInt(document.getElementById('manualSizeInput').value);
+            if (isNaN(inputVal) || inputVal < 1) {
+                alert("請輸入有效的參賽人數！");
+                return;
+            }
+
+            const dist = tournamentState.currentDistrict;
+            const currentPlayers = tournamentState[dist].players;
+
+            if (inputVal < currentPlayers.length) {
+                if (!confirm(`⚠️ 警告：新的人數 (${inputVal}) 小於目前名單人數 (${currentPlayers.length})，這將會刪除編號 ${inputVal + 1} 號以後的所有選手名字與成績！確定要調整嗎？`)) {
+                    return;
+                }
+            }
+
+            let newPlayers = Array(inputVal).fill("");
+            for (let i = 0; i < Math.min(inputVal, currentPlayers.length); i++) {
+                newPlayers[i] = currentPlayers[i];
+            }
+            tournamentState[dist].players = newPlayers;
+
+            adjustRoundTablesToSize(dist);
+            saveState();
+            renderAll();
+            alert(`🎯 已成功將 ${dist} 規模調整為 ${inputVal} 人，系統已自動為您配置 ${Math.ceil(inputVal / 4)} 桌。`);
+        }
+
+        function switchDistrict(dist) {
+            tournamentState.currentDistrict = dist;
+            document.getElementById('lbDistrictTitle').innerText = dist;
+            
+            const activeTheme = themes[dist];
+            document.getElementById('csvLabel').className = `${activeTheme.activeBtn} font-black text-sm md:text-base px-5 py-2.5 rounded-lg cursor-pointer transition-all`;
+
+            ['北區', '中區', '南區'].forEach(d => {
+                const btn = document.getElementById(`dist-${d}`);
+                if (d === dist) {
+                    btn.className = `px-5 py-2.5 text-sm md:text-base font-black rounded-lg ${activeTheme.activeBtn}`;
+                } else {
+                    btn.className = "px-5 py-2.5 text-sm md:text-base font-bold rounded-lg text-slate-500 hover:text-slate-800";
+                }
+            });
+            saveState();
+            renderAll();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const activeTheme = themes[tournamentState.currentDistrict];
+
+            ['players', 'r1', 'r2', 'r3', 'leaderboard'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tab) {
+                    btn.className = `px-6 py-3 text-base md:text-lg font-black rounded-xl ${activeTheme.activeBtn}`;
+                } else {
+                    btn.className = "px-6 py-3 text-base md:text-lg font-bold rounded-xl text-slate-500 hover:text-slate-800 bg-slate-100 border border-slate-200";
+                }
+            });
+
+            document.getElementById('content-players').classList.add('hidden');
+            document.getElementById('content-rounds').classList.add('hidden');
+            document.getElementById('content-leaderboard').classList.add('hidden');
+
+            if (tab === 'players') {
+                document.getElementById('content-players').classList.remove('hidden');
+            } else if (tab === 'leaderboard') {
+                document.getElementById('content-leaderboard').classList.remove('hidden');
+            } else {
+                document.getElementById('content-rounds').classList.remove('hidden');
+                let roundNum = tab === 'r1' ? "一" : tab === 'r2' ? "二" : "三";
+                document.getElementById('roundTitle').innerText = `🎯 第${roundNum}輪桌次得分登錄`;
+            }
+            renderAll();
+        }
+
+        function renderAll() {
+            const dist = tournamentState.currentDistrict;
+            const distData = tournamentState[dist];
+            
+            if (document.getElementById('manualSizeInput')) {
+                document.getElementById('manualSizeInput').value = distData.players.length;
+            }
+
+            if (currentTab === 'players') {
+                renderPlayers(distData.players);
+            } else if (currentTab === 'leaderboard') {
+                renderLeaderboard(distData);
+            } else {
+                renderRoundTables(distData, currentTab);
+            }
+        }
+
+        function renderPlayers(playersList) {
+            const container = document.getElementById('playerGrid');
+            container.innerHTML = "";
+
+            for (let i = 0; i < playersList.length; i++) {
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-200 p-4 rounded-2xl flex items-center gap-3.5 shadow-sm hover:shadow transition-shadow duration-150";
+                card.innerHTML = `
+                    <span class="text-sm font-black text-slate-400 w-8 text-center">#${i + 1}</span>
+                    <input type="text" value="${playersList[i] || ''}" onchange="updatePlayerName(${i}, this.value)" placeholder="姓名" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-lg md:text-xl font-black text-slate-900 w-full focus:outline-none focus:ring-2 focus:ring-slate-300 focus:bg-white transition-all">
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        function updatePlayerName(index, name) {
+            tournamentState[tournamentState.currentDistrict].players[index] = name.trim();
+            saveState();
+        }
+
+        // 優化後的黃金比例自適應桌次配置：
+        // 1. 各控制元件精準配比，大幅「縮短中間空白」且「100%預防分數超過右側」
+        // 2. 「分數輸入框」：寬度拉長為 w-20 (80px)，字型精準調小至 text-sm md:text-base (特粗黑字)，並把內距調小為 px-1.5 釋放內部最大寬度，能極佳完美容納4位數+小數點 (例如 1234.5)
+        // 3. 「座位標籤」：寬度優化為 w-10
+        // 4. 「ID 輸入框」：寬度調整為 w-12
+        // 5. 「選手姓名」：字型大一級（text-lg md:text-xl font-black），設定 flex-1 與強制最低寬度 70px，絕不被擠壓消失！
+        function renderRoundTables(distData, roundKey) {
+            const container = document.getElementById('tablesGrid');
+            container.innerHTML = "";
+            const tablesData = distData[roundKey];
+            const tablesCount = tablesData.length;
+            const activeTheme = themes[tournamentState.currentDistrict];
+
+            const badge = document.getElementById('tableCountBadge');
+            badge.innerText = `依參賽人數配置：共 ${tablesCount} 桌`;
+            badge.className = `text-xs font-bold px-3 py-1 rounded-full ${activeTheme.bg} ${activeTheme.accent}`;
+
+            for (let t = 0; t < tablesCount; t++) {
+                const card = document.createElement('div');
+                card.className = `bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow transition-shadow ${activeTheme.borderCard}`;
+                
+                let seatsHtml = "";
+                for (let s = 0; s < 4; s++) {
+                    const seat = tablesData[t][s];
+                    const resolvedName = seat.id ? (distData.players[parseInt(seat.id) - 1] || "未命名") : "";
+
+                    seatsHtml += `
+                        <div class="flex items-center gap-2 mb-2 w-full">
+                            <!-- 座位標籤：優化寬度 w-10 (強迫不壓縮) -->
+                            <span class="text-sm font-black text-slate-500 w-10 shrink-0">座位${s + 1}</span>
+                            
+                            <!-- ID 輸入框：寬度 w-12 (強迫不壓縮) -->
+                            <input type="number" min="1" max="${distData.players.length}" placeholder="ID" value="${seat.id || ''}" onchange="updateSeat(${t}, ${s}, 'id', this.value)" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-base w-12 text-center text-slate-900 font-black focus:outline-none focus:ring-2 focus:ring-slate-300 focus:bg-white transition-all shrink-0">
+                            
+                            <!-- 智慧即時姓名：採用 flex-1 與強制最低寬度 70px，在大字級下絕不被擠壓消失，大幅縮短中間空白 -->
+                            <span class="text-lg md:text-xl font-black text-slate-950 truncate flex-1 min-w-[70px] px-1 text-left" title="${resolvedName}">${resolvedName}</span>
+                            
+                            <!-- 分數輸入框：寬度增加至 w-20，字型微調小至 text-sm md:text-base (內距 px-1.5 釋放橫向寬度)，完美防止超出右側邊框！ -->
+                            <input type="number" step="0.1" placeholder="分數" value="${seat.score || ''}" onchange="updateSeat(${t}, ${s}, 'score', this.value)" class="bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-1.5 text-sm md:text-base w-20 text-center text-slate-900 font-black focus:outline-none focus:ring-2 focus:ring-slate-300 focus:bg-white transition-all shrink-0">
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="border-b border-slate-100 pb-3 mb-4 flex justify-between items-center">
+                        <span class="font-black text-slate-900 text-lg md:text-xl">第 ${t + 1} 桌</span>
+                        <span class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg text-slate-600 font-bold">座位 1-4</span>
+                    </div>
+                    ${seatsHtml}
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        function updateSeat(tableIdx, seatIdx, field, val) {
+            const dist = tournamentState.currentDistrict;
+            const maxPlayers = tournamentState[dist].players.length;
+
+            if (field === 'id') {
+                const intVal = parseInt(val);
+                if (intVal < 1 || intVal > maxPlayers) {
+                    alert(`選手 ID 必須介於 1 到 ${maxPlayers} 之間！`);
+                    tournamentState[dist][currentTab][tableIdx][seatIdx].id = "";
+                } else {
+                    tournamentState[dist][currentTab][tableIdx][seatIdx].id = val;
+                }
+            } else {
+                tournamentState[dist][currentTab][tableIdx][seatIdx].score = val === "" ? "" : parseFloat(val);
+            }
+            saveState();
+            renderAll();
+        }
+
+        function renderLeaderboard(distData) {
+            const body = document.getElementById('leaderboardBody');
+            body.innerHTML = "";
+            const totalCount = distData.players.length;
+            const activeTheme = themes[tournamentState.currentDistrict];
+
+            let playerScores = Array(totalCount).fill(null).map((_, i) => ({
+                id: i + 1,
+                name: distData.players[i] || `選手 #${i + 1}`,
+                r1: 0, r2: 0, r3: 0,
+                total: 0
+            }));
+
+            distData.r1.forEach(table => {
+                table.forEach(seat => {
+                    if (seat.id && seat.score !== "") {
+                        const idx = parseInt(seat.id) - 1;
+                        if (idx >= 0 && idx < totalCount) playerScores[idx].r1 = parseFloat(seat.score);
+                    }
+                });
+            });
+
+            distData.r2.forEach(table => {
+                table.forEach(seat => {
+                    if (seat.id && seat.score !== "") {
+                        const idx = parseInt(seat.id) - 1;
+                        if (idx >= 0 && idx < totalCount) playerScores[idx].r2 = parseFloat(seat.score);
+                    }
+                });
+            });
+
+            distData.r3.forEach(table => {
+                table.forEach(seat => {
+                    if (seat.id && seat.score !== "") {
+                        const idx = parseInt(seat.id) - 1;
+                        if (idx >= 0 && idx < totalCount) playerScores[idx].r3 = parseFloat(seat.score);
+                    }
+                });
+            });
+
+            playerScores.forEach(p => {
+                p.total = parseFloat((p.r1 + p.r2 + p.r3).toFixed(2));
+            });
+
+            playerScores.sort((a, b) => b.total - a.total);
+
+            renderPodium(playerScores);
+
+            playerScores.forEach((p, index) => {
+                const rank = index + 1;
+                let rankBadge = `<span class="text-slate-400 text-lg font-bold">${rank}</span>`;
+                let rowBg = "";
+
+                if (p.total > 0) {
+                    if (rank === 1) {
+                        rankBadge = `<span class="flex items-center justify-center w-9 h-9 rounded-full bg-amber-400 text-slate-950 font-black text-sm shadow">👑 1</span>`;
+                        rowBg = "bg-amber-500/5";
+                    } else if (rank === 2) {
+                        rankBadge = `<span class="flex items-center justify-center w-9 h-9 rounded-full bg-slate-300 text-slate-950 font-black text-sm shadow">2</span>`;
+                        rowBg = "bg-slate-300/5";
+                    } else if (rank === 3) {
+                        rankBadge = `<span class="flex items-center justify-center w-9 h-9 rounded-full bg-orange-200 text-orange-950 font-black text-sm shadow">3</span>`;
+                        rowBg = "bg-orange-200/5";
+                    }
+                } else {
+                    rankBadge = `<span class="text-slate-400 text-base">-</span>`;
+                }
+
+                let status = "";
+                if (p.total > 0) {
+                    if (rank === 1) status = `<span class="text-amber-600 font-extrabold text-sm">🏆 冠軍封王 (NT$ 15,000)</span>`;
+                    else if (rank === 2) status = `<span class="text-slate-600 font-extrabold text-sm">🥈 亞軍封王 (NT$ 10,000)</span>`;
+                    else if (rank === 3) status = `<span class="text-orange-700 font-extrabold text-sm">🥉 季軍封王 (NT$ 5,000)</span>`;
+                    else if (rank <= 10) status = `<span class="text-indigo-600 font-bold text-xs bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full">🏅 各區十強潛力獎</span>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = `${rowBg} hover:bg-slate-50 transition-all border-b border-slate-200`;
+                tr.innerHTML = `
+                    <td class="py-5 px-6 text-center">${rankBadge}</td>
+                    <td class="py-5 px-6 text-center text-slate-400 font-mono font-bold">#${p.id}</td>
+                    <td class="py-5 px-6 font-black text-slate-900 text-xl">${p.name}</td>
+                    <td class="py-5 px-4 text-center font-extrabold text-slate-600 text-base">${p.r1 || '-'}</td>
+                    <td class="py-5 px-4 text-center font-extrabold text-slate-600 text-base">${p.r2 || '-'}</td>
+                    <td class="py-5 px-4 text-center font-extrabold text-slate-600 text-base">${p.r3 || '-'}</td>
+                    <td class="py-5 px-6 text-center bg-slate-100/50 text-slate-950 font-black text-2xl">${p.total}</td>
+                    <td class="py-5 px-6 text-center">${status}</td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        function renderPodium(sortedList) {
+            const podium = document.getElementById('podiumArea');
+            podium.innerHTML = "";
+
+            const activeList = sortedList.filter(p => p.total > 0).slice(0, 3);
+
+            if (activeList.length === 0) {
+                podium.innerHTML = `<div class="col-span-1 md:col-span-3 text-center py-6 text-slate-400 text-sm">成績登錄後，前三名將在此呈現。</div>`;
+                return;
+            }
+
+            let p1 = activeList[0] || null;
+            let p2 = activeList[1] || null;
+            let p3 = activeList[2] || null;
+
+            const podiumOrder = [
+                { data: p2, rank: 2, bg: "from-slate-100 to-slate-50 border-slate-300 text-slate-800", medal: "🥈 亞軍", prize: "NT$ 10,000" },
+                { data: p1, rank: 1, bg: "from-amber-100 via-amber-50 to-white border-amber-400 text-amber-950 shadow-amber-500/5", medal: "🏆 冠軍", prize: "NT$ 15,000" },
+                { data: p3, rank: 3, bg: "from-orange-100 to-slate-50 border-orange-200 text-orange-900", medal: "🥉 季軍", prize: "NT$ 5,000" }
+            ];
+
+            podiumOrder.forEach(item => {
+                if (item.data) {
+                    const card = document.createElement('div');
+                    card.className = `bg-gradient-to-b ${item.bg} border-2 rounded-2xl p-6 flex flex-col items-center justify-between text-center shadow-md transition-all duration-300 transform hover:scale-105`;
+                    card.innerHTML = `
+                        <div>
+                            <span class="text-xs font-black uppercase tracking-wider block mb-2 opacity-80">${item.medal}</span>
+                            <h3 class="text-2xl font-black">${item.data.name}</h3>
+                        </div>
+                        <div class="mt-4">
+                            <span class="text-xs text-slate-500 block">累積得分</span>
+                            <span class="text-3xl font-black block mt-0.5">${item.data.total}</span>
+                        </div>
+                        <div class="mt-4 bg-white border border-slate-200 px-4 py-1.5 rounded-full text-xs font-extrabold shadow-sm">
+                            預估獎金：${item.prize}
+                        </div>
+                    `;
+                    podium.appendChild(card);
+                } else {
+                    const emptyCard = document.createElement('div');
+                    emptyCard.className = "bg-slate-100 border border-slate-200 border-dashed rounded-2xl p-6 flex items-center justify-center text-slate-400 text-xs h-44";
+                    emptyCard.innerText = `暫無第 ${item.rank} 名`;
+                    podium.appendChild(emptyCard);
+                }
+            });
+        }
+
+        function downloadCSVTemplate() {
+            const size = parseInt(document.getElementById('manualSizeInput').value) || 64;
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+            csvContent += "編號,選手名稱\n";
+            for (let i = 1; i <= size; i++) {
+                csvContent += `${i},\n`;
+            }
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `第三屆專利大戰_${size}人空白名單範本.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function importNamesCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const rows = text.split('\n');
+                const dist = tournamentState.currentDistrict;
+
+                let maxId = 0;
+                let tempPlayers = {};
+
+                for (let i = 1; i < rows.length; i++) {
+                    const row = rows[i].trim();
+                    if (!row) continue;
+                    
+                    const cols = row.split(',');
+                    const id = parseInt(cols[0]);
+                    const name = cols[1];
+
+                    if (!isNaN(id) && id > 0 && name) {
+                        tempPlayers[id] = name.trim();
+                        if (id > maxId) maxId = id;
+                    }
+                }
+
+                if (maxId === 0) {
+                    alert("未能讀取到有效的 CSV 選手資料！請確保第一欄為編號，第二欄為選手名稱。");
+                    return;
+                }
+
+                tournamentState[dist].players = Array(maxId).fill("");
+                for (let id in tempPlayers) {
+                    tournamentState[dist].players[id - 1] = tempPlayers[id];
+                }
+
+                adjustRoundTablesToSize(dist);
+                saveState();
+                renderAll();
+                alert(`📂 匯入成功！系統已偵測到 ${dist} 共 ${maxId} 位選手，已自動配置 ${Math.ceil(maxId / 4)} 桌！`);
+            };
+            reader.readAsText(file, "UTF-8");
+        }
+
+        function downloadBackup() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(tournamentState));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `專利大戰賽事看板_完整備份_${tournamentState.currentDistrict}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.removeChild(downloadAnchor);
+        }
+
+        function loadBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed["北區"] && parsed["中區"] && parsed["南區"]) {
+                        tournamentState = parsed;
+                        saveState();
+                        switchDistrict(tournamentState.currentDistrict || "北區");
+                        alert("📂 賽事備份檔還原成功！");
+                    } else {
+                        alert("無效的備份格式！");
+                    }
+                } catch (err) {
+                    alert("讀取備份失敗，請確認檔案是否損毀。");
+                }
+            };
+            reader.readAsText(file, "UTF-8");
+        }
+
+        function clearAllData() {
+            if (confirm("⚠️ 警告：確定要清空目前所有區域、所有桌次的比賽成績與選手名冊嗎？(此操作不可復原)")) {
+                localStorage.removeItem('patent_war_seat_scoreboard_light_v3');
+                tournamentState = {
+                    currentDistrict: "北區",
+                    "北區": { players: Array(45).fill(""), r1: createRoundData(12), r2: createRoundData(12), r3: createRoundData(12) },
+                    "中區": { players: Array(45).fill(""), r1: createRoundData(12), r2: createRoundData(12), r3: createRoundData(12) },
+                    "南區": { players: Array(45).fill(""), r1: createRoundData(12), r2: createRoundData(12), r3: createRoundData(12) }
+                };
+                saveState();
+                switchDistrict("北區");
+                switchTab("players");
+            }
+        }
+    </script>
+</body>
+</html>
